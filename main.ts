@@ -19,14 +19,31 @@ export const PITCH =
 
 const OUTPUT_PATH = process.env.OUTPUT_PATH ?? "/output/entry.txt";
 
-function main(): void {
-  const chars = [...PITCH].length;
+function validatePitch(pitch: string): void {
+  const chars = [...pitch].length;
+  if (pitch.trim().length === 0) {
+    throw new Error("entry must not be blank or only whitespace");
+  }
   if (chars < 1 || chars > 160) {
     throw new Error(`entry must be 1-160 characters, got ${chars}`);
   }
-  if (PITCH.trim().length === 0) {
-    throw new Error("entry must not be only whitespace");
+  if (pitch.includes("\n") || pitch.includes("\r")) {
+    throw new Error("entry must be a single line, no line breaks allowed");
   }
+  if (!pitch.endsWith(".")) {
+    throw new Error("entry must be one sentence ending with a period");
+  }
+  const terminators = pitch.match(/[.!?]/g) ?? [];
+  if (terminators.length !== 1) {
+    throw new Error(
+      `entry must be exactly one sentence, found ${terminators.length} sentence terminators`,
+    );
+  }
+}
+
+function main(): void {
+  validatePitch(PITCH);
+  const chars = [...PITCH].length;
   mkdirSync(dirname(OUTPUT_PATH), { recursive: true });
   writeFileSync(OUTPUT_PATH, PITCH, "utf8");
   console.log(`Wrote ${chars} characters to ${OUTPUT_PATH}`);
